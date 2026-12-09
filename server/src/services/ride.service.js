@@ -7,6 +7,7 @@ import { estimateFare } from './fare.service.js';
 import { startDispatch, stopDispatch } from './dispatch.service.js';
 import { getIo, rooms } from '../realtime/index.js';
 import { reserveRideFare, refundRideFare, settleCaptainEarning } from './ledger.service.js';
+import { latestLocation } from './location.service.js';
 
 const hash = (value) => createHash('sha256').update(String(value)).digest('hex');
 const id = (v) => String(v?._id ?? v);
@@ -57,7 +58,9 @@ async function assignedRide(rideId, captain, status) {
 
 export async function markArrived(rideId, captain) {
   const ride = await assignedRide(rideId, captain, 'ACCEPTED');
-  if (!captain.location?.updatedAt || Date.now() - captain.location.updatedAt.getTime() > 30000 || haversineKm(captain.location, ride.pickup) > 0.2) throw ApiError.conflict('TOO_FAR_FROM_PICKUP', 'Move within 200 metres of pickup before marking arrived');
+  let location = latestLocation(captain);
+  if (captain.location?.updatedAt > location?.updatedAt) location = captain.location;
+  if (!location?.updatedAt || Date.now() - location.updatedAt.getTime() > 30000 || haversineKm(location, ride.pickup) > 0.2) throw ApiError.conflict('TOO_FAR_FROM_PICKUP', 'Move within 200 metres of pickup before marking arrived');
   ride.status = 'ARRIVED'; await ride.save();
   getIo()?.to(rooms.user(ride.riderId)).emit('ride:update', { rideId: String(ride._id), status: ride.status });
   return present(ride, captain);
