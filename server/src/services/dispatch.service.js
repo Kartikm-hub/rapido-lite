@@ -6,6 +6,7 @@ import { haversineKm } from './routing.service.js';
 import { getIo, rooms } from '../realtime/index.js';
 import { refundRideFare } from './ledger.service.js';
 import { latestLocation } from './location.service.js';
+import { geoSearch } from './cache.service.js';
 
 const offers = new Map();
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -36,11 +37,24 @@ export async function startDispatch(rideId) {
     if (!ride || ride.status !== 'REQUESTED') return;
     const skipped = new Set();
     const baseOffer = { rideId: String(ride._id), pickup: ride.pickup, destination: ride.destination, routeLine: ride.routeLine, distanceKm: ride.distanceKm, etaMinutes: ride.etaMinutes, farePaise: ride.farePaise, expiresInMs: env.OFFER_TIMEOUT_MS };
+    const captainFilter = { role: 'CAPTAIN', captainStatus: 'APPROVED', onlineStatus: 'ONLINE', currentRideId: null };
+    const toCandidates = (captains, distanceOf) => captains
+      .filter((captain) => alive(captain) && !skipped.has(String(captain._id)))
+      .map((captain) => ({ captain, distance: distanceOf(captain) }))
+      .filter((item) => item.distance <= radiusKm).sort((a, b) => a.distance - b.distance);
     for (const radiusKm of env.searchRadiiKm) {
-      const captains = await User.find({ role: 'CAPTAIN', captainStatus: 'APPROVED', onlineStatus: 'ONLINE', currentRideId: null });
-      const candidates = captains.filter((captain) => alive(captain) && !skipped.has(String(captain._id)))
-        .map((captain) => ({ captain, distance: haversineKm(latestLocation(captain), ride.pickup) }))
-        .filter((item) => item.distance <= radiusKm).sort((a, b) => a.distance - b.distance);
+      // Fast path: Redis GEO returns only captains within the search radius.
+      const nearby = await geoSearch(ride.pickup.lat, ride.pickup.lng, radiusKm, 100);
+      let candidates;
+      if (nearby) {
+        const distanceById = new Map(nearby.map((item) => [item.member, item.distanceKm]));
+        const captains = await User.find({ ...captainFilter, _id: { $in: [...distanceById.keys()] } });
+        candidates = toCandidates(captains, (captain) => distanceById.get(String(captain._id)) ?? haversineKm(latestLocation(captain), ride.pickup));
+      } else {
+        // Fallback: full scan when the geo backend is unavailable.
+        const captains = await User.find(captainFilter);
+        candidates = toCandidates(captains, (captain) => haversineKm(latestLocation(captain), ride.pickup));
+      }
 
       for (const { captain, distance } of candidates) {
         if (state.cancelled || state.accepted) return;

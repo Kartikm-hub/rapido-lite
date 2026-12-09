@@ -10,6 +10,7 @@ import Button from '../../../components/ui/Button';
 
 const money = (paise) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format((paise || 0) / 100);
 const activeStatuses = ['ACCEPTED', 'ARRIVED', 'STARTED'];
+const kmBetween = (a, b) => { const r = Math.PI / 180; const dLat = (b.lat - a.lat) * r; const dLng = (b.lng - a.lng) * r; const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2; return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h)); };
 
 function Onboarding({ user }) {
   const [form, setForm] = useState(user.bike || { make: '', model: '', color: '', plate: '' });
@@ -76,12 +77,23 @@ function CaptainDashboard() {
 
   useEffect(() => {
     if (!['ONLINE','ON_TRIP'].includes(user.onlineStatus) || !navigator.geolocation) return undefined;
-    const publishLocation = (point) => api.patch('/captains/location', { lat: point.lat, lng: point.lng }).catch(() => {});
+    const socket = connectSocket(token);
+    let lastPush = 0; let lastSent = null;
+    // Prefer the socket channel; fall back to REST when the socket is down.
+    // Throttle: at most one push per 4s unless the captain moved >15m, plus a keepalive every 10s.
+    const pushLocation = (point, force = false) => {
+      const now = Date.now();
+      const movedKm = lastSent ? kmBetween(lastSent, point) : Infinity;
+      if (!force && now - lastPush < 4000 && movedKm < 0.015) return;
+      lastPush = now; lastSent = point;
+      if (socket.connected) socket.emit('captain:location', { lat: point.lat, lng: point.lng });
+      else api.patch('/captains/location', { lat: point.lat, lng: point.lng }).catch(() => {});
+    };
     const watch = navigator.geolocation.watchPosition((pos) => {
       const point = { lat: pos.coords.latitude, lng: pos.coords.longitude, updatedAt: new Date() };
-      latest.current = point; setLocation(point); publishLocation(point);
+      latest.current = point; setLocation(point); pushLocation(point);
     }, () => {}, { enableHighAccuracy: true, maximumAge: 3000 });
-    const timer = setInterval(() => { if (latest.current) publishLocation(latest.current); }, 5000);
+    const timer = setInterval(() => { if (latest.current) pushLocation(latest.current, true); }, 10000);
     return () => { navigator.geolocation.clearWatch(watch); clearInterval(timer); };
   }, [user.onlineStatus, token]);
 

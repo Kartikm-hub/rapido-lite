@@ -8,7 +8,8 @@ import { ApiError } from '../utils/ApiError.js';
 import { sanitizeUser } from '../services/auth.service.js';
 import { listMyRides } from '../services/ride.service.js';
 import { acceptOffer, declineOffer, pendingOffersForCaptain } from '../services/dispatch.service.js';
-import { publishCaptainLocation } from '../services/location.service.js';
+import { publishCaptainLocation, removeCaptainFromGeo } from '../services/location.service.js';
+import { geoAdd } from '../services/cache.service.js';
 
 const router = Router(); router.use(requireAuth, allowRoles('CAPTAIN'));
 const rideId = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid ride id');
@@ -31,6 +32,7 @@ router.patch('/location', asyncHandler(async (req, res) => {
 router.patch('/onboarding', asyncHandler(async (req, res) => {
   const input = z.object({ make: z.string().trim().min(2), model: z.string().trim().min(1), color: z.string().trim().min(2), plate: z.string().trim().min(4).max(20) }).parse(req.body);
   const user = await User.findByIdAndUpdate(req.user._id, { $set: { bike: input, captainStatus: 'PENDING', onlineStatus: 'OFFLINE' } }, { new: true });
+  void removeCaptainFromGeo(String(user._id));
   return ok(res, { user: sanitizeUser(user) }, 'Captain application submitted for admin review');
 }));
 router.patch('/status', asyncHandler(async (req, res) => {
@@ -44,7 +46,12 @@ router.patch('/status', asyncHandler(async (req, res) => {
   if (user.currentRideId) throw ApiError.conflict('RIDE_IN_PROGRESS', 'Complete your active ride before changing availability');
   if (input.online && !input.location) throw ApiError.badRequest('Current location is required to go online');
   user.onlineStatus = input.online ? 'ONLINE' : 'OFFLINE';
-  if (input.online) user.location = { ...input.location, updatedAt: new Date() };
+  if (input.online) {
+    user.location = { ...input.location, updatedAt: new Date() };
+    void geoAdd(String(user._id), input.location.lat, input.location.lng);
+  } else {
+    void removeCaptainFromGeo(String(user._id));
+  }
   await user.save();
   return ok(res, { user: sanitizeUser(user) });
 }));

@@ -65,11 +65,14 @@ MONGO_URI=mongodb://127.0.0.1:27017/rapido_lite
 JWT_SECRET=replace-with-a-long-random-local-secret
 CLIENT_URL=http://localhost:5173
 PORT=5000
+# Optional: enables Redis GEO captain tracking, route cache and geocoding cache.
+# Without it the server uses an in-memory fallback and everything still works.
+REDIS_URL=redis://localhost:6379
 ```
 
 | Location | Optional settings |
 | --- | --- |
-| `server/.env` | `JWT_EXPIRES_IN` defaults to 365 days. `ADMIN_EMAIL` and `ADMIN_PASSWORD` override the local seed Admin and are required by the seed in production mode. `OSRM_URL` and `NOMINATIM_URL` override the providers. `SERVICE_CENTER` sets the seed geography. `SEARCH_RADII_KM`, `OFFER_TIMEOUT_MS`, `CAPTAIN_STALE_MS`, and `LOCATION_DB_FLUSH_MS` control dispatch and location behavior. |
+| `server/.env` | `JWT_EXPIRES_IN` defaults to 365 days. `ADMIN_EMAIL` and `ADMIN_PASSWORD` override the local seed Admin and are required by the seed in production mode. `OSRM_URL` and `NOMINATIM_URL` override the providers. `SERVICE_CENTER` sets the seed geography. `SEARCH_RADII_KM`, `OFFER_TIMEOUT_MS`, `CAPTAIN_STALE_MS`, and `LOCATION_DB_FLUSH_MS` control dispatch and location behavior. `REDIS_URL` enables Redis-backed GEO captain tracking, 10-minute route caching and 24-hour geocoding caching; unset, an in-memory fallback is used. |
 | `client/.env` | `VITE_API_URL` and `VITE_SOCKET_URL` default to `http://localhost:5000`. Use the server origin without `/api/v1`. `VITE_SERVICE_CENTER` and `VITE_OSM_TILE_URL` override the map centre and tile URL. |
 
 If the API port changes, update both client URLs. If the Vite origin changes, update `CLIENT_URL` and restart the API.

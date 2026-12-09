@@ -8,8 +8,14 @@ import RouteMap from '../../../components/map/RouteMap';
 import Card from '../../../components/ui/Card';
 import Button from '../../../components/ui/Button';
 
-const money = (paise) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format((paise || 0) / 100);
+const inr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
+const money = (paise) => inr.format((paise || 0) / 100);
 const liveStatuses = ['REQUESTED', 'ACCEPTED', 'ARRIVED', 'STARTED'];
+
+// Tiny TTL caches avoid repeat geocode/estimate calls for identical input.
+const ttlCache = () => { const map = new Map(); return { get: (k) => { const h = map.get(k); if (h && h.expires > Date.now()) return h.value; map.delete(k); return null; }, set: (k, v, ttlMs) => { map.set(k, { value: v, expires: Date.now() + ttlMs }); if (map.size > 50) map.delete(map.keys().next().value); } }; };
+const searchCache = ttlCache(); const estimateCache = ttlCache();
+const pointKey = (p) => p ? `${p.lat.toFixed(4)},${p.lng.toFixed(4)}` : '';
 const savedRide = () => { try { return JSON.parse(localStorage.getItem('rapido-active-ride') || 'null'); } catch { return null; } };
 
 function RiderDashboard() {
@@ -31,7 +37,7 @@ function RiderDashboard() {
 
   useEffect(() => {
     const socket = connectSocket(token);
-    const onUpdate = (event) => { syncRide(event); if (event.status === 'NO_CAPTAIN') { toast.error('No nearby captain is available. Please try again.'); api.get('/wallet').then(({balancePaise})=>{setWalletBalance(balancePaise);setUser({...user,walletBalancePaise:balancePaise});}).catch(()=>{}); } };
+    const onUpdate = (event) => { syncRide(event); if (event.status === 'NO_CAPTAIN') { toast.error('No nearby captain is available. Please try again.'); api.get('/wallet').then(({balancePaise})=>{setWalletBalance(balancePaise);const fresh=useAuthStore.getState().user;if(fresh)setUser({...fresh,walletBalancePaise:balancePaise});}).catch(()=>{}); } };
     const onLocation = (event) => setCaptainLocation(event.location);
     socket.on('ride:update', onUpdate); socket.on('ride:location', onLocation);
     api.get('/wallet').then(({ balancePaise }) => setWalletBalance(balancePaise)).catch(() => {});
@@ -75,14 +81,22 @@ function RiderDashboard() {
     }, () => toast.error('Location access was unavailable. Choose your location on the map instead.'), { enableHighAccuracy: true, timeout: 12000 });
   }
   async function searchDestination(e) {
-    e.preventDefault(); setSearching(true); setResults([]);
-    try { const response = await api.get('/map/search', { params: { q: destinationText } }); setResults(response.results); if (!response.results.length) toast.error('No matching places found.'); }
+    e.preventDefault();
+    const query = destinationText.trim().toLowerCase();
+    const key = `s:${query}`;
+    const hit = searchCache.get(key);
+    if (hit) { setResults(hit); return; }
+    setSearching(true); setResults([]);
+    try { const response = await api.get('/map/search', { params: { q: destinationText } }); searchCache.set(key, response.results, 10 * 60 * 1000); setResults(response.results); if (!response.results.length) toast.error('No matching places found.'); }
     catch (error) { toast.error(error.message); } finally { setSearching(false); }
   }
   async function getEstimate() {
     if (!pickup || !destination) return toast.error('Set both pickup and destination first.');
+    const key = `e:${pointKey(pickup)}>${pointKey(destination)}`;
+    const hit = estimateCache.get(key);
+    if (hit) { setEstimate(hit); return; }
     setBusy(true);
-    try { setEstimate(await api.post('/map/estimate', { pickup, destination })); }
+    try { const result = await api.post('/map/estimate', { pickup, destination }); estimateCache.set(key, result, 60 * 1000); setEstimate(result); }
     catch (error) { toast.error(error.message); } finally { setBusy(false); }
   }
   async function bookRide() {
