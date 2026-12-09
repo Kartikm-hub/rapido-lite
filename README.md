@@ -22,7 +22,7 @@ A booking system has to coordinate pickup, driver availability, pricing, and rid
 | Fare and surge | The server calculates fares from configured base, distance, time, and minimum rates. Surge compares recent requests with eligible captain supply in a six-character geohash pickup cell and applies the configured cap. The fare is calculated again at booking and stored in integer paise. |
 | Matching and dispatch | Approved, online captains with a fresh location and no current ride are considered nearest first in default search radii of 2, 4, and 6 km. One offer is outstanding per request at a time, with a default timeout of 15 seconds. Conditional database updates protect assignment. Exhausted searches end in `NO_CAPTAIN`. |
 | OTP and live location | The assigned Captain must have a fresh location within 200 m of pickup to mark arrival. The Rider provides a four-digit OTP, which the server verifies before starting the ride. The assigned Captain's location is sent to the Rider and appears on the Admin map. |
-| Demo payments | Wallet booking reserves the fare, cancellation or no-captain outcomes release the reserve, and completion credits the Captain's configured share. For cash, the Captain requests confirmation and the Rider records it. Wallet top-ups and cash confirmations do not process real payments. |
+| Demo payments | Wallet booking reserves the fare, cancellation or no-captain outcomes release the reserve, and completion credits the Captain's configured share. For cash, the Captain requests confirmation and the Rider records it. |
 
 ## Technology stack and architecture
 
@@ -45,25 +45,20 @@ The Vite client hosts all three dashboards. The Express process serves REST unde
 | [server/tests](server/tests) | HTTP health and error-envelope tests and surge tests |
 | [simulator](simulator) | Standalone fleet simulator and configuration example |
 
-## Local setup
+## Install and run
 
-### Prerequisites
+Use Node.js 18.18 or later, npm, and a local or hosted MongoDB database. Use a demo database for the seed accounts. Internet access is needed for dependency installation and public map services. Browser geolocation requires permission and a secure context such as localhost. Run all commands below from the repository root.
 
-Use Node.js 18.18 or later, npm, and a local or hosted MongoDB database. Internet access is needed to install packages and reach the public map services. Use a local demo database for the seed accounts. Browser geolocation requires permission and a secure context such as localhost.
-
-### Installation
-
-Run from the repository root.
+### 1. Install dependencies
 
 ```sh
 npm --prefix server ci
 npm --prefix client ci
-npm --prefix simulator ci
 ```
 
-### Environment variables
+### 2. Configure the app
 
-Create `server/.env` with these local settings. Replace the example MongoDB URI if needed and replace the example JWT value with a long random secret. Keep private values out of Git.
+Create `server/.env`. Use your MongoDB URI and replace the example JWT value with a long random secret. Keep private values out of Git.
 
 ```dotenv
 MONGO_URI=mongodb://127.0.0.1:27017/rapido_lite
@@ -72,23 +67,22 @@ CLIENT_URL=http://localhost:5173
 PORT=5000
 ```
 
-| Location | Additional settings |
+| Location | Optional settings |
 | --- | --- |
-| `server/.env` | `JWT_EXPIRES_IN` defaults to 365 days. `ADMIN_EMAIL` and `ADMIN_PASSWORD` override the seed Admin and are required by the seed in production mode. `OSRM_URL` and `NOMINATIM_URL` override the routing and search providers. `SERVICE_CENTER`, `SEARCH_RADII_KM`, `OFFER_TIMEOUT_MS`, `CAPTAIN_STALE_MS`, and `LOCATION_DB_FLUSH_MS` control the seed geography or dispatch and location behavior. |
+| `server/.env` | `JWT_EXPIRES_IN` defaults to 365 days. `ADMIN_EMAIL` and `ADMIN_PASSWORD` override the local seed Admin and are required by the seed in production mode. `OSRM_URL` and `NOMINATIM_URL` override the providers. `SERVICE_CENTER` sets the seed geography. `SEARCH_RADII_KM`, `OFFER_TIMEOUT_MS`, `CAPTAIN_STALE_MS`, and `LOCATION_DB_FLUSH_MS` control dispatch and location behavior. |
 | `client/.env` | `VITE_API_URL` and `VITE_SOCKET_URL` default to `http://localhost:5000`. Use the server origin without `/api/v1`. `VITE_SERVICE_CENTER` and `VITE_OSM_TILE_URL` override the map centre and tile URL. |
-| `simulator/.env` | Optional. See the [simulator example](simulator/.env.example) for `PORT`, `DEMO_API_URL`, and `SERVICE_CENTER`. `DEMO_API_URL` takes precedence over the port. |
 
-The default service centre is `27.4924,77.6737`. Keep the server, browser, and simulator centres aligned when changing it. If Vite starts on a different origin, update `CLIENT_URL` and restart the API.
+If the API port changes, update both client URLs. If the Vite origin changes, update `CLIENT_URL` and restart the API.
 
-### Database setup and demo accounts
+### 3. Seed the demo database
 
-Start MongoDB or configure access to the hosted database, then run the seed from the repository root.
+Start MongoDB or confirm the hosted database is reachable.
 
 ```sh
 npm --prefix server run seed
 ```
 
-The seed prepares one Admin, five Riders, 25 approved Captains, and 30 completed sample rides. Reseeding resets seeded Captain availability and current ride assignments, so run it before the demo. The seed rejects an Admin email already used by a non-Admin account.
+The seed prepares one Admin, five Riders, 25 approved Captains, and 30 completed sample rides. Reseeding resets seeded Captain availability and current ride assignments, so seed before starting the demo.
 
 | Role | Local seed email | Local demo password |
 | --- | --- | --- |
@@ -96,11 +90,11 @@ The seed prepares one Admin, five Riders, 25 approved Captains, and 30 completed
 | Rider | `demo.rider1@rapido.test` through `demo.rider5@rapido.test` | `DemoRide123!` |
 | Captain | `demo.captain01@rapido.test` through `demo.captain25@rapido.test` | `DemoRide123!` |
 
-These are the public local seed defaults. Use a separate Admin email and a unique password of at least 10 characters when overriding them.
+For an Admin override, use an email that belongs to no Rider or Captain and a unique password of at least 10 characters.
 
-### Run the project
+### 4. Start the API and client
 
-Run the API and client in separate terminals from the repository root.
+Run each command in its own terminal.
 
 ```sh
 npm --prefix server run dev
@@ -110,15 +104,30 @@ npm --prefix server run dev
 npm --prefix client run dev
 ```
 
-Open the URL printed by Vite, usually `http://localhost:5173`. The API health endpoint is `http://localhost:5000/api/v1/health`. To publish simulated GPS for the seeded fleet, start a third terminal after the API is reachable.
+Open the URL Vite prints, usually `http://localhost:5173`. The default health endpoint is `http://localhost:5000/api/v1/health`.
+
+### 5. Start the optional Captain simulator
+
+Once the API is reachable and the demo fleet is seeded, use a third terminal.
 
 ```sh
+npm --prefix simulator ci
 npm --prefix simulator start
 ```
 
-The simulator brings the fleet online and publishes positions about every five seconds. Use a separate browser profile for each role during the walkthrough. The simulator publishes locations and leaves offer acceptance, OTP, and completion to the Captain dashboard.
+For default local settings, no simulator environment file is needed. For overrides, use [the example](simulator/.env.example) to create `simulator/.env`.
+
+| Variable | Behavior |
+| --- | --- |
+| `PORT` | API port on localhost. Defaults to `5000`. |
+| `DEMO_API_URL` | Full API origin without `/api/v1`. Takes precedence over `PORT`. |
+| `SERVICE_CENTER` | Centre of the simulated patrol in latitude,longitude order. Defaults to `27.4924,77.6737`. If changed, match the seed's `SERVICE_CENTER` and the client's `VITE_SERVICE_CENTER`. |
+
+The simulator signs in the 25 seeded Captains and publishes their positions about every five seconds. Use a Captain dashboard to accept an offer, enter the OTP, and complete the ride. Press Ctrl+C to stop the simulator. See [the simulator guide](simulator/README.md) for its HTTP endpoints.
 
 ## Demo walkthrough
+
+Use separate browser profiles for the Rider and Captain when testing both roles at once.
 
 ### Rider
 
@@ -145,7 +154,6 @@ The simulator brings the fleet online and publishes positions about every five s
 
 - [REST API](API.md) covers authentication, map, ride, wallet, and Admin endpoints. The current arrival threshold is 200 m as implemented in [the ride service](server/src/services/ride.service.js).
 - [Socket.IO events](SOCKET_EVENTS.md) lists event names, payloads, acknowledgement behavior, and room membership. The current Captain dashboard publishes its latest browser position about every five seconds when online or on a trip.
-- [Simulator guide](simulator/README.md) covers the standalone fleet process. It lives under `simulator/` in the current layout.
 
 ## Testing and verification
 

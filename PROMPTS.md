@@ -1,10 +1,10 @@
 # AI assistance and prompt record
 
-AI assistance was used to clarify assignment requirements, explore implementation and debugging approaches, and review the documentation against the code. This record describes the objectives and the corresponding implementation areas. It does not establish who authored individual code changes.
+This document records where AI assistance was requested for project planning, debugging, and documentation review. The implementation references identify the code under discussion. Code authorship is tracked in Git history.
 
-## Documented prompt summaries
+## Historical prompts summarized in project records
 
-The following entries preserve the repository's earlier paraphrased prompt record. Exact wording and tool transcripts are unavailable.
+The original PROMPTS.md on the main branch records the first ten topics as paraphrases. The final row summarizes the documentation request for this branch. The original transcripts for the first ten entries were unavailable for this review.
 
 | Area | Prompt summary | Development objective | Result or implementation area |
 | --- | --- | --- | --- |
@@ -20,9 +20,9 @@ The following entries preserve the repository's earlier paraphrased prompt recor
 | Rubric review | Improve coverage against the assignment rubric. | Provide repeatable data and show demand-sensitive pricing. | Surge cap, seed data, 25-Captain GPS simulator, and focused tests. |
 | Documentation and review | Finalize the README and AI assistance record against the current application. | Keep setup, scripts, demo flows, and verification traceable to source. | This document and the [README](README.md). |
 
-## Reconstructed topic summaries
+## Reconstructed topics from the current implementation
 
-These entries describe development questions inferred from the current implementation. They are included for topic coverage. The historical record above is the evidence for documented requests.
+These entries are inferred from source code and repository documentation. Each describes a possible development question and its related implementation area. No historical conversation is recorded for these entries.
 
 | Area | Reconstructed prompt summary | Development objective | Result or implementation area |
 | --- | --- | --- | --- |
