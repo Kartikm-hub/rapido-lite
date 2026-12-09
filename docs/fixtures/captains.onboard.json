@@ -1,0 +1,19 @@
+{
+  "success": true,
+  "data": {
+    "captain": {
+      "id": "665f1a2b3c4d5e6f7a8b9c02",
+      "vehicle": {
+        "number": "UP85AB1002",
+        "model": "Honda Activa 6G",
+        "colour": "Yellow"
+      },
+      "docs": [
+        "/uploads/licence-1.pdf"
+      ],
+      "approved": false,
+      "status": "OFFLINE"
+    },
+    "message": "Submitted for admin approval"
+  }
+}

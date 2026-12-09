@@ -1,0 +1,13 @@
+{
+  "success": false,
+  "error": {
+    "code": "OFFER_EXPIRED",
+    "message": "This offer has expired",
+    "details": [
+      {
+        "path": "rideId",
+        "message": "offer already expired"
+      }
+    ]
+  }
+}

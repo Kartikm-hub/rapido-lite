@@ -1,0 +1,23 @@
+{
+  "ts": 1765270000000,
+  "captains": [
+    {
+      "id": "665f1a2b3c4d5e6f7a8b9c02",
+      "name": "Ravi",
+      "status": "ONLINE",
+      "approved": true,
+      "lat": 27.4931,
+      "lng": 77.6745,
+      "stale": false
+    }
+  ],
+  "activeRides": [
+    {
+      "id": "665f1a2b3c4d5e6f7a8b9c0d",
+      "status": "STARTED",
+      "riderName": "Sana",
+      "captainId": "665f1a2b3c4d5e6f7a8b9c02",
+      "farePaise": 16700
+    }
+  ]
+}

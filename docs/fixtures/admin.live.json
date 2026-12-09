@@ -1,0 +1,42 @@
+{
+  "success": true,
+  "data": {
+    "ts": 1765270000000,
+    "captains": [
+      {
+        "id": "665f1a2b3c4d5e6f7a8b9c02",
+        "name": "Ravi",
+        "status": "ONLINE",
+        "approved": true,
+        "vehicle": {
+          "number": "UP85AB1001"
+        },
+        "lat": 27.4931,
+        "lng": 77.6745,
+        "stale": false,
+        "stats": {
+          "cancelRate": 0.01,
+          "totalRides": 44
+        }
+      }
+    ],
+    "activeRides": [
+      {
+        "id": "665f1a2b3c4d5e6f7a8b9c0d",
+        "status": "STARTED",
+        "riderName": "Sana",
+        "captainId": "665f1a2b3c4d5e6f7a8b9c02",
+        "farePaise": 16700,
+        "pickup": [
+          77.6737,
+          27.4924
+        ],
+        "drop": [
+          77.681,
+          27.503
+        ],
+        "createdAt": "2026-12-09T10:00:00.000Z"
+      }
+    ]
+  }
+}

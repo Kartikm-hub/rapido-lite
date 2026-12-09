@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "data": {
+    "walletPaise": 200000,
+    "transaction": {
+      "id": "665f1a2b3c4d5e6f7a8b9c40",
+      "type": "TOPUP",
+      "direction": "CREDIT",
+      "amountPaise": 50000,
+      "balanceAfterPaise": 200000
+    }
+  }
+}

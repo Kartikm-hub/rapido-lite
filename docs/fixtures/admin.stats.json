@@ -1,0 +1,21 @@
+{
+  "success": true,
+  "data": {
+    "date": "2026-12-09",
+    "onlineCaptains": 6,
+    "onTripCaptains": 1,
+    "totalCaptains": 25,
+    "approvedCaptains": 20,
+    "captainUsers": 25,
+    "activeRides": 1,
+    "ridesToday": 14,
+    "completedToday": 11,
+    "cancelledToday": 2,
+    "cancellationRatePct": 14.3,
+    "avgMatchTimeS": 38,
+    "avgFarePaise": 14200,
+    "completedRidesTotal": 30,
+    "grossFarePaise": 426000,
+    "platformFeeTodayPaise": 8800
+  }
+}

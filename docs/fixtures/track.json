@@ -1,0 +1,14 @@
+{
+  "success": true,
+  "data": {
+    "captainName": "Imran",
+    "vehicleNumber": "UP85AB1002",
+    "status": "STARTED",
+    "position": {
+      "lat": 27.4977,
+      "lng": 77.6777
+    },
+    "updatedAt": "2026-12-09T10:12:00.000Z",
+    "stopped": false
+  }
+}

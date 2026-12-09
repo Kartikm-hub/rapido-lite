@@ -1,0 +1,91 @@
+{
+  "rideId": "665f1a2b3c4d5e6f7a8b9c0d",
+  "status": "ACCEPTED",
+  "ride": {
+    "id": "665f1a2b3c4d5e6f7a8b9c0d",
+    "status": "ACCEPTED",
+    "riderId": "665f1a2b3c4d5e6f7a8b9c01",
+    "captainId": "665f1a2b3c4d5e6f7a8b9c02",
+    "pickup": {
+      "address": "GLA University Gate",
+      "point": {
+        "type": "Point",
+        "coordinates": [
+          77.6737,
+          27.4924
+        ]
+      }
+    },
+    "drop": {
+      "address": "Mathura Junction",
+      "point": {
+        "type": "Point",
+        "coordinates": [
+          77.681,
+          27.503
+        ]
+      }
+    },
+    "route": {
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            77.6737,
+            27.4924
+          ],
+          [
+            77.6777,
+            27.4977
+          ],
+          [
+            77.681,
+            27.503
+          ]
+        ]
+      },
+      "distanceM": 14200,
+      "durationS": 1620
+    },
+    "fare": {
+      "base": 2000,
+      "distance": 11360,
+      "time": 3375,
+      "surge": 1,
+      "total": 16700
+    },
+    "estimatedKm": 14.2,
+    "actualDistanceM": 0,
+    "paymentMethod": "WALLET",
+    "otp": "4821",
+    "captain": {
+      "id": "665f1a2b3c4d5e6f7a8b9c02",
+      "name": "Imran",
+      "vehicle": {
+        "number": "UP85AB1002",
+        "model": "Honda Activa 6G",
+        "colour": "Yellow"
+      },
+      "rating": {
+        "avg": 4.7,
+        "count": 64
+      }
+    },
+    "createdAt": "2026-12-09T10:00:00.000Z",
+    "acceptedAt": "2026-12-09T10:00:12.000Z"
+  },
+  "otp": "4821",
+  "captain": {
+    "id": "665f1a2b3c4d5e6f7a8b9c02",
+    "name": "Imran",
+    "vehicle": {
+      "number": "UP85AB1002",
+      "model": "Honda Activa 6G",
+      "colour": "Yellow"
+    },
+    "rating": {
+      "avg": 4.7,
+      "count": 64
+    }
+  }
+}

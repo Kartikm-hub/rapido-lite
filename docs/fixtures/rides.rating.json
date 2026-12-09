@@ -1,0 +1,17 @@
+{
+  "success": true,
+  "data": {
+    "rating": {
+      "id": "665f1a2b3c4d5e6f7a8b9c30",
+      "rideId": "665f1a2b3c4d5e6f7a8b9c0d",
+      "stars": 5,
+      "comment": "Smooth ride",
+      "from": "665f1a2b3c4d5e6f7a8b9c03",
+      "to": "665f1a2b3c4d5e6f7a8b9c02"
+    },
+    "targetRating": {
+      "avg": 4.71,
+      "count": 65
+    }
+  }
+}

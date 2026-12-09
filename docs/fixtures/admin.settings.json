@@ -1,0 +1,18 @@
+{
+  "success": true,
+  "data": {
+    "baseFare": 2000,
+    "perKm": 800,
+    "perMin": 125,
+    "minFare": 3000,
+    "captainSharePct": 80,
+    "surgeCap": 2,
+    "cancelFee": 2000,
+    "serviceCenter": {
+      "lat": 27.4924,
+      "lng": 77.6737
+    },
+    "serviceRadiusM": 25000,
+    "updatedAt": "2026-12-09T09:00:00.000Z"
+  }
+}

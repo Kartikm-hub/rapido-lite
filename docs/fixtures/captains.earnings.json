@@ -1,0 +1,32 @@
+{
+  "success": true,
+  "data": {
+    "todayPaise": 84500,
+    "weekPaise": 412300,
+    "perRide": [
+      {
+        "transactionId": "665f1a2b3c4d5e6f7a8b9c10",
+        "rideId": "665f1a2b3c4d5e6f7a8b9c0d",
+        "amountPaise": 12000,
+        "at": "2026-12-09T10:30:00.000Z",
+        "pickup": "GLA University Gate",
+        "drop": "Mathura Junction",
+        "farePaise": 15000
+      }
+    ],
+    "days": [
+      {
+        "date": "2026-12-03",
+        "paise": 51000
+      },
+      {
+        "date": "2026-12-04",
+        "paise": 68000
+      }
+    ],
+    "rating": {
+      "avg": 4.7,
+      "count": 64
+    }
+  }
+}

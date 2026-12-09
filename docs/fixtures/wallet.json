@@ -1,0 +1,11 @@
+{
+  "success": true,
+  "data": {
+    "walletPaise": 150000,
+    "cashDuePaise": 0,
+    "user": {
+      "id": "665f1a2b3c4d5e6f7a8b9c03",
+      "name": "Sana"
+    }
+  }
+}

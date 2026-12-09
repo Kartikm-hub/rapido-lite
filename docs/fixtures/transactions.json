@@ -1,0 +1,27 @@
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "id": "665f1a2b3c4d5e6f7a8b9c40",
+        "type": "TOPUP",
+        "direction": "CREDIT",
+        "amountPaise": 50000,
+        "balanceAfterPaise": 200000,
+        "rideId": null,
+        "createdAt": "2026-12-09T09:00:00.000Z"
+      },
+      {
+        "id": "665f1a2b3c4d5e6f7a8b9c41",
+        "type": "RIDE_PAYMENT",
+        "direction": "DEBIT",
+        "amountPaise": 16700,
+        "balanceAfterPaise": 150000,
+        "rideId": "665f1a2b3c4d5e6f7a8b9c0d",
+        "createdAt": "2026-12-09T10:32:00.000Z"
+      }
+    ],
+    "page": 1,
+    "total": 2
+  }
+}

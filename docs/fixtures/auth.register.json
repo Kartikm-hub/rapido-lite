@@ -1,0 +1,18 @@
+{
+  "success": true,
+  "data": {
+    "token": "eyJhbGciOi...",
+    "user": {
+      "id": "665f1a2b3c4d5e6f7a8b9c03",
+      "name": "Sana",
+      "email": "sana@demo.com",
+      "phone": "9000000001",
+      "role": "RIDER",
+      "walletPaise": 150000,
+      "rating": {
+        "avg": 4.5,
+        "count": 12
+      }
+    }
+  }
+}

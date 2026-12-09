@@ -1,0 +1,22 @@
+{
+  "offerId": "665f1a2b3c4d5e6f7a8b9c50",
+  "rideId": "665f1a2b3c4d5e6f7a8b9c0d",
+  "expiresAt": "2026-12-09T10:00:15.000Z",
+  "serverTime": "2026-12-09T10:00:00.000Z",
+  "ride": {
+    "pickup": {
+      "address": "GLA University Gate",
+      "lat": 27.4924,
+      "lng": 77.6737
+    },
+    "drop": {
+      "address": "Mathura Junction",
+      "lat": 27.503,
+      "lng": 77.681
+    },
+    "distanceToPickupM": 820,
+    "farePaise": 16700,
+    "surge": 1,
+    "riderName": "Sana"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "success": true,
+  "data": {
+    "captain": {
+      "id": "665f1a2b3c4d5e6f7a8b9c02",
+      "vehicle": {
+        "number": "UP85AB1002"
+      },
+      "approved": true,
+      "status": "ONLINE",
+      "stats": {
+        "cancelRate": 0.02,
+        "totalRides": 118
+      }
+    },
+    "user": {
+      "id": "665f1a2b3c4d5e6f7a8b9c03",
+      "name": "Imran",
+      "role": "CAPTAIN"
+    }
+  }
+}

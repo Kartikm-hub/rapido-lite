@@ -1,0 +1,14 @@
+{
+  "success": true,
+  "data": {
+    "user": {
+      "id": "665f1a2b3c4d5e6f7a8b9c03",
+      "name": "Sana",
+      "email": "rider1@demo.com",
+      "role": "RIDER",
+      "walletPaise": 150000,
+      "cashDuePaise": 0
+    },
+    "captain": null
+  }
+}
