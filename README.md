@@ -45,42 +45,61 @@ The Vite client hosts all three dashboards. The Express process serves REST unde
 | [server/tests](server/tests) | HTTP health and error-envelope tests and surge tests |
 | [simulator](simulator) | Standalone fleet simulator and configuration example |
 
-## Install and run
+## Install and run on Windows
 
-Use Node.js 18.18 or later, npm, and a local or hosted MongoDB database. Use a demo database for the seed accounts. Internet access is needed for dependency installation and public map services. Browser geolocation requires permission and a secure context such as localhost. Run all commands below from the repository root.
+Install Git, Node.js 18.18 or later, and npm. Have a local MongoDB instance or a hosted MongoDB database ready. Use a demo database for the seed accounts. Internet access is needed for dependency installation and public map services. Browser geolocation requires permission and a secure context such as localhost.
 
-### 1. Install dependencies
+### Step 1. Clone and configure
 
-```sh
-npm --prefix server ci
-npm --prefix client ci
+Open PowerShell. The paths below use HP as an example Windows username. Replace it with your own Windows username in every path.
+
+```powershell
+cd C:\Users\HP\Downloads
+git clone https://github.com/Kartikm-hub/rapido-lite.git rapido-lite-review
+cd .\rapido-lite-review
 ```
 
-### 2. Configure the app
+Create the server environment file in Notepad.
 
-Create `server/.env`. Use your MongoDB URI and replace the example JWT value with a long random secret. Keep private values out of Git.
+```powershell
+notepad .\server\.env
+```
 
-```dotenv
-MONGO_URI=mongodb://127.0.0.1:27017/rapido_lite
-JWT_SECRET=replace-with-a-long-random-local-secret
-CLIENT_URL=http://localhost:5173
+Paste these settings into the file.
+
+```ini
 PORT=5000
+NODE_ENV=development
+CLIENT_URL=http://localhost:5173
+MONGO_URI=mongodb://127.0.0.1:27017/rapido_lite
+JWT_SECRET=replace_with_a_long_random_secret
+JWT_EXPIRES_IN=365d
 ```
 
-| Location | Optional settings |
-| --- | --- |
-| `server/.env` | `JWT_EXPIRES_IN` defaults to 365 days. `ADMIN_EMAIL` and `ADMIN_PASSWORD` override the local seed Admin and are required by the seed in production mode. `OSRM_URL` and `NOMINATIM_URL` override the providers. `SERVICE_CENTER` sets the seed geography. `SEARCH_RADII_KM`, `OFFER_TIMEOUT_MS`, `CAPTAIN_STALE_MS`, and `LOCATION_DB_FLUSH_MS` control dispatch and location behavior. |
-| `client/.env` | `VITE_API_URL` and `VITE_SOCKET_URL` default to `http://localhost:5000`. Use the server origin without `/api/v1`. `VITE_SERVICE_CENTER` and `VITE_OSM_TILE_URL` override the map centre and tile URL. |
+Replace `MONGO_URI` with a working MongoDB connection string. The example URI works only if MongoDB is installed and running locally. For MongoDB Atlas, use your Atlas connection string. Replace `JWT_SECRET` with a long random secret, then save the file as `.env`. Never commit `.env` or share its credentials.
 
-If the API port changes, update both client URLs. If the Vite origin changes, update `CLIENT_URL` and restart the API.
+For optional simulator overrides, copy [the simulator example](simulator/.env.example) from the repository root. This preserves an existing simulator environment file.
 
-### 3. Seed the demo database
-
-Start MongoDB or confirm the hosted database is reachable.
-
-```sh
-npm --prefix server run seed
+```powershell
+if (-not (Test-Path .\simulator\.env)) {
+    Copy-Item .\simulator\.env.example .\simulator\.env
+}
 ```
+
+The simulator defaults to API port `5000`. If you set `DEMO_API_URL`, use the full API origin without `/api/v1`. It takes precedence over the simulator's `PORT`. If you change the service centre, align `SERVICE_CENTER` for the server and simulator with `VITE_SERVICE_CENTER` for the client. If you change the API port, update `VITE_API_URL` and `VITE_SOCKET_URL` in `client/.env` to match. If Vite uses a different origin, update `CLIENT_URL` and restart the API.
+
+### Step 2. Start the API and seed demo accounts (Terminal 1)
+
+Make sure MongoDB is running locally or your Atlas connection is reachable. In the first PowerShell terminal, run these commands in order. Continue to the next command only after the previous one succeeds.
+
+```powershell
+cd C:\Users\HP\Downloads\rapido-lite-review\server
+npm install
+npm run seed
+npm run dev
+```
+
+Leave Terminal 1 running. With the default port, the API health endpoint is `http://localhost:5000/api/v1/health`.
 
 The seed prepares one Admin, five Riders, 25 approved Captains, and 30 completed sample rides. Reseeding resets seeded Captain availability and current ride assignments, so seed before starting the demo.
 
@@ -90,40 +109,31 @@ The seed prepares one Admin, five Riders, 25 approved Captains, and 30 completed
 | Rider | `demo.rider1@rapido.test` through `demo.rider5@rapido.test` | `DemoRide123!` |
 | Captain | `demo.captain01@rapido.test` through `demo.captain25@rapido.test` | `DemoRide123!` |
 
-For an Admin override, use an email that belongs to no Rider or Captain and a unique password of at least 10 characters.
+To override the seeded Admin, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `server/.env`. Use an email that belongs to no Rider or Captain and a unique password of at least 10 characters.
 
-### 4. Start the API and client
+### Step 3. Start the Captain simulator (Terminal 2)
 
-Run each command in its own terminal.
+After the API starts and seeding succeeds, open a second PowerShell terminal.
 
-```sh
-npm --prefix server run dev
+```powershell
+cd C:\Users\HP\Downloads\rapido-lite-review\simulator
+npm install
+npm run simulate
 ```
 
-```sh
-npm --prefix client run dev
+The simulator signs in the seeded Captains and publishes their demo positions about every five seconds. Keep Terminal 2 running during the demo. Use a Captain dashboard to accept an offer, enter the OTP, and complete the ride. See [the simulator guide](simulator/README.md) for its HTTP endpoints.
+
+### Step 4. Start the web client (Terminal 3)
+
+Open a third PowerShell terminal.
+
+```powershell
+cd C:\Users\HP\Downloads\rapido-lite-review\client
+npm install
+npm run dev
 ```
 
-Open the URL Vite prints, usually `http://localhost:5173`. The default health endpoint is `http://localhost:5000/api/v1/health`.
-
-### 5. Start the optional Captain simulator
-
-Once the API is reachable and the demo fleet is seeded, use a third terminal.
-
-```sh
-npm --prefix simulator ci
-npm --prefix simulator start
-```
-
-For default local settings, no simulator environment file is needed. For overrides, use [the example](simulator/.env.example) to create `simulator/.env`.
-
-| Variable | Behavior |
-| --- | --- |
-| `PORT` | API port on localhost. Defaults to `5000`. |
-| `DEMO_API_URL` | Full API origin without `/api/v1`. Takes precedence over `PORT`. |
-| `SERVICE_CENTER` | Centre of the simulated patrol in latitude,longitude order. Defaults to `27.4924,77.6737`. If changed, match the seed's `SERVICE_CENTER` and the client's `VITE_SERVICE_CENTER`. |
-
-The simulator signs in the 25 seeded Captains and publishes their positions about every five seconds. Use a Captain dashboard to accept an offer, enter the OTP, and complete the ride. Press Ctrl+C to stop the simulator. See [the simulator guide](simulator/README.md) for its HTTP endpoints.
+Open the URL Vite prints, usually `http://localhost:5173`. Keep all three terminals running during the demo.
 
 ## Demo walkthrough
 
