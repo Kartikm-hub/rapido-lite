@@ -349,7 +349,8 @@ export default function Home() {
     const onRideUpdate = (payload) => {
       if (!payload?.rideId) return;
       const rideId = String(payload.rideId);
-      const mine = payload.captainId ? String(payload.captainId) === String(captainIdRef.current) : true;
+      const rideCaptainId = payload.captainId || payload.ride?.captainId || payload.captain?.id;
+      const mine = rideCaptainId ? String(rideCaptainId) === String(captainIdRef.current) : true;
       if (!mine) return;
       const status = payload.status;
       if (['ACCEPTED', 'ARRIVED', 'STARTED'].includes(status)) {
@@ -418,7 +419,7 @@ export default function Home() {
   const displayPosition = position || demoPosition;
   const mapCenter = useMemo(
     () => displayPosition || DEMO_LOCATION,
-    [displayPosition?.lat, displayPosition?.lng] // eslint-disable-line react-hooks/exhaustive-deps
+    [displayPosition?.lat, displayPosition?.lng]
   );
   const routeToRide = assignedRideId || profile?.currentRideId;
 
@@ -449,6 +450,7 @@ export default function Home() {
       setGeoError(null);
       toast.success('Location acquired');
     } catch {
+      positionRef.current = DEMO_LOCATION;
       setDemoPosition(DEMO_LOCATION);
       toast('Using demo location near Mathura', { icon: '📍' });
     }

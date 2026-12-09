@@ -154,7 +154,7 @@ export default function Onboarding() {
       setCaptain(result?.captain || captain);
       setShowForm(false);
       toast.success(result?.message || 'Submitted for admin approval');
-      refresh?.();
+      Promise.resolve(refresh?.()).catch(() => {});
     } catch (err) {
       if (err?.code === 'VALIDATION_ERROR' && Array.isArray(err.details)) {
         const mapped = {};

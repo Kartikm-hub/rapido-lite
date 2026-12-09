@@ -212,7 +212,6 @@ export default function ActiveRide() {
     if (pickup) points.push([pickup.lat, pickup.lng]);
     if (drop) points.push([drop.lat, drop.lng]);
     return points.length >= 2 ? points : null;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [position?.lat, position?.lng, pickup?.lat, pickup?.lng, drop?.lat, drop?.lng]);
 
   const toPickupM = position && pickup ? haversine(position, pickup) : null;
