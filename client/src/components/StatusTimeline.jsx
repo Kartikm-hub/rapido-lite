@@ -1,5 +1,5 @@
 import { Check, Circle, Clock, X } from 'lucide-react';
-import { formatDate } from '../lib/money.js';
+import { formatDate, formatRupees } from '../lib/money.js';
 
 const STEPS = [
   { key: 'REQUESTED', label: 'Requested' },
@@ -30,7 +30,7 @@ export default function StatusTimeline({ ride, showHeader = true }) {
         {ride.cancelReason ? <p className="mt-1 text-xs text-neutral-600">{ride.cancelReason}</p> : null}
         {ride.cancelledBy ? <p className="mt-0.5 text-[11px] text-neutral-500">Cancelled by {String(ride.cancelledBy).toLowerCase()}</p> : null}
         {ride.cancelFeePaise ? (
-          <p className="mt-1 text-xs font-semibold text-danger">Cancellation fee {formatRupeesSafe(ride.cancelFeePaise)}</p>
+          <p className="mt-1 text-xs font-semibold text-danger">Cancellation fee {formatRupees(ride.cancelFeePaise)}</p>
         ) : null}
         {ride.cancelledAt ? <p className="mt-0.5 text-[11px] text-neutral-500">{formatDate(ride.cancelledAt)}</p> : null}
       </div>
@@ -70,9 +70,4 @@ export default function StatusTimeline({ ride, showHeader = true }) {
       </ol>
     </div>
   );
-}
-
-function formatRupeesSafe(paise) {
-  const n = Math.round(Number(paise || 0)) / 100;
-  return `\u20b9${n.toFixed(0)}`;
 }

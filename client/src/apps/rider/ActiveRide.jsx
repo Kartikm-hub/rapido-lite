@@ -265,6 +265,20 @@ export default function ActiveRide() {
     }
   }, [status]);
 
+  // Terminal ride: one final fetch so the receipt/split is present after a socket-only transition.
+  useEffect(() => {
+    if (status !== 'COMPLETED' || ride?.receipt || !rideId) return undefined;
+    let cancelled = false;
+    fetchRide(rideId)
+      .then((data) => {
+        if (!cancelled && data) setRide(data);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [status, ride?.receipt, rideId, fetchRide]);
+
   // Auto-open the rating dialog once per completed ride.
   useEffect(() => {
     if (status !== 'COMPLETED' || !rideId || autoRatedRef.current) return;
