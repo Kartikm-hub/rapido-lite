@@ -20,7 +20,6 @@ export default function BottomSheet({
   useEffect(() => {
     const t = setTimeout(() => onResize?.(), 380);
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [expanded]);
 
   const snap = (nextExpanded) => {

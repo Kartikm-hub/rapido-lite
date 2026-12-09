@@ -60,7 +60,6 @@ export default function GlidingMarker({
     };
     animRef.current = requestAnimationFrame(step);
     return () => cancelAnimationFrame(animRef.current);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [position?.lat, position?.lng, durationMs]);
 
   if (!display) return null;
