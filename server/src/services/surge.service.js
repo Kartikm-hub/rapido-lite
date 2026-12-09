@@ -1,0 +1,43 @@
+import { Ride } from '../models/Ride.js';
+import { User } from '../models/User.js';
+import { PlatformSettings } from '../models/PlatformSettings.js';
+
+const alphabet = '0123456789bcdefghjkmnpqrstuvwxyz';
+
+// Geohash-6 gives a stable, compact demand cell without an extra package.
+export function geohash(point, precision = 6) {
+  let latMin = -90, latMax = 90, lngMin = -180, lngMax = 180;
+  let even = true, bits = 0, value = 0, result = '';
+  while (result.length < precision) {
+    if (even) {
+      const mid = (lngMin + lngMax) / 2;
+      if (point.lng >= mid) { value = (value << 1) | 1; lngMin = mid; } else { value <<= 1; lngMax = mid; }
+    } else {
+      const mid = (latMin + latMax) / 2;
+      if (point.lat >= mid) { value = (value << 1) | 1; latMin = mid; } else { value <<= 1; latMax = mid; }
+    }
+    even = !even;
+    if (++bits === 5) { result += alphabet[value]; bits = 0; value = 0; }
+  }
+  return result;
+}
+
+export function calculateSurgeMultiplier(requestCount, availableCount, cap = 1.5) {
+  const pressure = Math.max(0, requestCount - availableCount);
+  return Number(Math.min(cap, 1 + pressure * 0.1).toFixed(2));
+}
+
+export async function getSurgeForCell(point, { excludeRideId } = {}) {
+  const cell = geohash(point);
+  const since = new Date(Date.now() - 5 * 60 * 1000);
+  const [rides, captains, settings] = await Promise.all([
+    Ride.find({ status: 'REQUESTED', createdAt: { $gte: since }, ...(excludeRideId ? { _id: { $ne: excludeRideId } } : {}) }).select('pickup').lean(),
+    User.find({ role: 'CAPTAIN', captainStatus: 'APPROVED', onlineStatus: 'ONLINE', currentRideId: null, 'location.updatedAt': { $gte: since } }).select('location').lean(),
+    PlatformSettings.findOne({ key: 'default' }).select('surgeCap').lean(),
+  ]);
+  const demand = rides.filter((ride) => geohash(ride.pickup) === cell).length + 1;
+  const supply = captains.filter((captain) => captain.location && geohash(captain.location) === cell).length;
+  return { cell, multiplier: calculateSurgeMultiplier(demand, supply, settings?.surgeCap ?? 1.5), demand, supply };
+}
+
+export const recordDemand = (point) => getSurgeForCell(point);
