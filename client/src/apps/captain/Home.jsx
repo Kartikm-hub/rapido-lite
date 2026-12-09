@@ -104,9 +104,13 @@ function OfferCard({ offer, serverOffsetMs, durationMs, onAccept, onDecline, onE
   const handle = (kind) => {
     if (busy) return;
     setBusy(kind);
-    if (kind === 'accept') onAccept(offer);
-    else onDecline(offer);
-    setBusy(null);
+    if (kind === 'accept') {
+      // Stay locked until offer:result clears the card — avoids a double accept emit.
+      onAccept(offer);
+    } else {
+      onDecline(offer);
+      setBusy(null);
+    }
   };
 
   return (
