@@ -83,7 +83,6 @@ export async function getRoute(pickup, drop) {
     prune();
     return value;
   } catch (err) {
-    // eslint-disable-next-line no-console
     console.warn(`[routing] OSRM failed (${err.message}) - haversine fallback`);
     // Do not cache fallbacks: OSRM may recover on the next estimate.
     return haversineRoute(p, d);

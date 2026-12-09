@@ -260,9 +260,12 @@ export async function complete(rideId, captainId) {
   const ride = await loadRide(rideId);
   assertAssignedCaptain(ride, captainId);
   if (ride.status === 'COMPLETED') {
-    // Idempotent replay: never charge twice, just rebuild the receipt.
+    // Idempotent replay: the ledger helper is a no-op when already settled, so this also heals a crash
+    // between the status transition and the ledger transaction.
     const settings = await getSettings();
-    return { ride, receipt: rideReceipt(ride, settings) };
+    await completeRidePayment(ride);
+    const settled = (await Ride.findById(rideId)) || ride;
+    return { ride: settled, receipt: rideReceipt(settled, settings) };
   }
   if (ride.status !== 'STARTED') {
     throw new AppError('RIDE_CONFLICT', `Ride is ${ride.status}; cannot move to COMPLETED`);
@@ -291,8 +294,10 @@ export async function complete(rideId, captainId) {
     riderDebited: payment.riderDebited,
     cashDuePaise: payment.cashDuePaise,
   };
-  await notifyRide(completed, { receipt });
-  return { ride: completed, receipt };
+  // Re-read so the caller sees the cashDuePaise the ledger transaction just wrote.
+  const settledRide = (await Ride.findById(rideId)) || completed;
+  await notifyRide(settledRide, { receipt });
+  return { ride: settledRide, receipt };
 }
 
 async function chargeCancelFee(ride) {

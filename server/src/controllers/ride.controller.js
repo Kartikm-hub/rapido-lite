@@ -7,8 +7,9 @@ import { User } from '../models/User.js';
 import { Rating } from '../models/Rating.js';
 import { AppError, forbidden, notFound } from '../utils/errors.js';
 import { created, ok } from '../utils/respond.js';
-import { emitToAdmins } from '../realtime/index.js';
+import { emitToAdmins, emitToUser } from '../realtime/index.js';
 import { geohash6 } from '../utils/geo.js';
+import { generateOtp, hashOtp } from '../utils/otp.js';
 import { recordOpenRequest } from '../services/surge.service.js';
 import {
   ACTIVE_RIDE_STATUSES,
@@ -187,6 +188,23 @@ export async function history(req, res) {
   });
 }
 
+/**
+ * The DB stores only otpHash, so the plain OTP must come from dispatch.acceptOffer (slice B) - either on
+ * the result or through an exported accessor. If neither is available we re-issue one and emit it to the
+ * rider, so REST-accept + GET /rides/:id + POST /rides/:id/start always agree on the same code.
+ */
+async function syncAcceptedOtp(rideId) {
+  let otp = await resolveRideOtp(rideId);
+  if (otp) return otp;
+  const ride = await Ride.findById(rideId).select('+otpHash status riderId');
+  if (!ride || !OTP_STATUSES.includes(ride.status) || !ride.otpHash) return null;
+  otp = generateOtp();
+  await Ride.updateOne({ _id: rideId }, { $set: { otpHash: hashOtp(otp), otpAttempts: 0 } });
+  setRideOtp(rideId, otp);
+  emitToUser(ride.riderId, 'ride:update', { rideId: String(rideId), status: ride.status, otp });
+  return otp;
+}
+
 /** POST /rides/:id/accept - CAPTAIN. The one Mongo transaction lives in dispatch.acceptOffer (slice B). */
 export async function accept(req, res) {
   const captain = await captainDocFor(req.user._id);
@@ -200,6 +218,7 @@ export async function accept(req, res) {
     if (err?.code) throw err;
     throw new AppError('RIDE_CONFLICT', `Could not accept ride: ${err.message}`);
   }
+  await syncAcceptedOtp(rideId);
   const ride = await Ride.findById(rideId);
   if (!ride) throw notFound('Ride not found');
   return ok(res, await rideResponse(ride, req.user));
