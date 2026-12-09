@@ -13,7 +13,7 @@
     "test": "node --test",
     "seed": "node src/scripts/seed.js",
     "presimulate": "npm run seed",
-    "simulate": "node src/scripts/captain-simulator.js"
+    "simulate": "node ../simulator/captain-simulator.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

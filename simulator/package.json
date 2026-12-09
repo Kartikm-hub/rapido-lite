@@ -1,0 +1,17 @@
+{
+  "name": "rapido-lite-simulator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Captain fleet simulator that drives the Rapido-lite dispatch demo over the public API",
+  "engines": {
+    "node": ">=18.18"
+  },
+  "scripts": {
+    "start": "node captain-simulator.js",
+    "simulate": "node captain-simulator.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7"
+  }
+}
