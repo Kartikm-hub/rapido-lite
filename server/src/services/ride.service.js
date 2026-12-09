@@ -11,14 +11,17 @@ import { reserveRideFare, refundRideFare, settleCaptainEarning } from './ledger.
 const hash = (value) => createHash('sha256').update(String(value)).digest('hex');
 const id = (v) => String(v?._id ?? v);
 
-async function present(ride, viewer) {
+// Route polylines are only needed while a ride is actionable; skip them for closed history.
+const needsRouteLine = (ride) => ['REQUESTED', 'ACCEPTED', 'ARRIVED', 'STARTED'].includes(ride.status) || (ride.status === 'COMPLETED' && ride.paymentStatus !== 'PAID');
+
+async function present(ride, viewer, { captain, includeRoute = true } = {}) {
   const isRider = id(viewer) === id(ride.riderId);
-  let captain = null;
-  if (ride.captainId && isRider) {
-    const c = await User.findById(ride.captainId);
-    if (c) captain = { id: String(c._id), name: c.name, phone: c.phone, bike: c.bike, location: c.location };
+  let cap = captain ?? null;
+  if (!cap && ride.captainId && isRider) {
+    const c = await User.findById(ride.captainId).lean();
+    if (c) cap = { id: String(c._id), name: c.name, phone: c.phone, bike: c.bike, location: c.location };
   }
-  return { id: String(ride._id), status: ride.status, pickup: ride.pickup, destination: ride.destination, routeLine: ride.routeLine, distanceKm: ride.distanceKm, etaMinutes: ride.etaMinutes, farePaise: ride.farePaise, surgeMultiplier: ride.surgeMultiplier || 1, paymentMethod: ride.paymentMethod, paymentStatus: ride.paymentStatus, ...(isRider ? { captain } : {}), createdAt: ride.createdAt, completedAt: ride.completedAt };
+  return { id: String(ride._id), status: ride.status, pickup: ride.pickup, destination: ride.destination, ...(includeRoute ? { routeLine: ride.routeLine } : {}), distanceKm: ride.distanceKm, etaMinutes: ride.etaMinutes, farePaise: ride.farePaise, surgeMultiplier: ride.surgeMultiplier || 1, paymentMethod: ride.paymentMethod, paymentStatus: ride.paymentStatus, ...(isRider ? { captain: cap } : {}), createdAt: ride.createdAt, completedAt: ride.completedAt };
 }
 
 export async function createRide(rider, input) {
@@ -38,8 +41,11 @@ export async function createRide(rider, input) {
 }
 
 export async function listMyRides(user) {
-  const rides = await Ride.find(user.role === 'RIDER' ? { riderId: user._id } : { captainId: user._id }).sort({ createdAt: -1 }).limit(25);
-  return Promise.all(rides.map((ride) => present(ride, user)));
+  const rides = await Ride.find(user.role === 'RIDER' ? { riderId: user._id } : { captainId: user._id }).sort({ createdAt: -1 }).limit(25).lean();
+  const captainIds = user.role === 'RIDER' ? [...new Set(rides.map((r) => r.captainId).filter(Boolean).map(String))] : [];
+  const captains = captainIds.length ? await User.find({ _id: { $in: captainIds } }).select('name phone bike location').lean() : [];
+  const captainMap = new Map(captains.map((c) => [String(c._id), { id: String(c._id), name: c.name, phone: c.phone, bike: c.bike, location: c.location }]));
+  return Promise.all(rides.map((ride) => present(ride, user, { captain: captainMap.get(String(ride.captainId)), includeRoute: needsRouteLine(ride) })));
 }
 
 export async function getRide(rideId, user) {
@@ -74,9 +80,8 @@ export async function startRide(rideId, captain, otp) {
 }
 
 export async function completeRide(rideId, captain) {
-  const prior = await Ride.findOne({ _id: rideId, captainId: captain._id, status: 'STARTED' });
-  if (!prior) throw ApiError.conflict('INVALID_RIDE_STATE', 'Only a started ride can be completed');
-  const ride = await Ride.findOneAndUpdate({ _id: rideId, captainId: captain._id, status: 'STARTED' }, { $set: { status: 'COMPLETED', completedAt: new Date(), ...(prior.paymentMethod === 'WALLET' ? { paymentStatus: 'PAID' } : {}) } }, { new: true });
+  const ride = await Ride.findOneAndUpdate({ _id: rideId, captainId: captain._id, status: 'STARTED' },
+    [{ $set: { status: 'COMPLETED', completedAt: new Date(), paymentStatus: { $cond: [{ $eq: ['$paymentMethod', 'WALLET'] }, 'PAID', '$paymentStatus'] } } }], { new: true });
   if (!ride) throw ApiError.conflict('INVALID_RIDE_STATE', 'Only a started ride can be completed');
   await User.updateOne({ _id: captain._id, currentRideId: ride._id }, { $set: { onlineStatus: 'OFFLINE', currentRideId: null }, $inc: { completedRides: 1 } });
   if (ride.paymentMethod === 'WALLET') await settleCaptainEarning(ride);
@@ -102,8 +107,8 @@ export async function confirmCashPayment(rideId, rider) {
 }
 
 export async function cancelRide(rideId, rider) {
-  const prior = await Ride.findOne({ _id: rideId, riderId: rider._id, status: { $in: ['REQUESTED', 'ACCEPTED'] } });
-  const ride = prior && await Ride.findOneAndUpdate({ _id: rideId, riderId: rider._id, status: { $in: ['REQUESTED', 'ACCEPTED'] } }, { $set: { status: 'CANCELLED', ...(prior.paymentMethod === 'WALLET' ? { paymentStatus: 'REFUNDED' } : {}) } }, { new: true });
+  const ride = await Ride.findOneAndUpdate({ _id: rideId, riderId: rider._id, status: { $in: ['REQUESTED', 'ACCEPTED'] } },
+    [{ $set: { status: 'CANCELLED', paymentStatus: { $cond: [{ $eq: ['$paymentMethod', 'WALLET'] }, 'REFUNDED', '$paymentStatus'] } } }], { new: true });
   if (!ride) throw ApiError.conflict('INVALID_RIDE_STATE', 'This ride can no longer be cancelled');
   stopDispatch(ride._id);
   if (ride.paymentMethod === 'WALLET') await refundRideFare(ride);

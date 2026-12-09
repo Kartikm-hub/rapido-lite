@@ -22,4 +22,6 @@ const rideSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 rideSchema.index({ status: 1, createdAt: -1 });
+rideSchema.index({ riderId: 1, status: 1 });
+rideSchema.index({ status: 1, surgeCell: 1, createdAt: -1 });
 export const Ride = mongoose.models.Ride || mongoose.model('Ride', rideSchema);

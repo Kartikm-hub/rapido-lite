@@ -1,6 +1,7 @@
 import { Ride } from '../models/Ride.js';
 import { User } from '../models/User.js';
 import { PlatformSettings } from '../models/PlatformSettings.js';
+import { cacheGet, cacheSet } from './cache.service.js';
 
 const alphabet = '0123456789bcdefghjkmnpqrstuvwxyz';
 
@@ -27,17 +28,23 @@ export function calculateSurgeMultiplier(requestCount, availableCount, cap = 1.5
   return Number(Math.min(cap, 1 + pressure * 0.1).toFixed(2));
 }
 
+const SURGE_TTL_S = 30;
+
 export async function getSurgeForCell(point, { excludeRideId } = {}) {
   const cell = geohash(point);
+  if (!excludeRideId) {
+    const cached = await cacheGet(`surge:${cell}`);
+    if (cached) return cached;
+  }
   const since = new Date(Date.now() - 5 * 60 * 1000);
-  const [rides, captains, settings] = await Promise.all([
-    Ride.find({ status: 'REQUESTED', createdAt: { $gte: since }, ...(excludeRideId ? { _id: { $ne: excludeRideId } } : {}) }).select('pickup').lean(),
-    User.find({ role: 'CAPTAIN', captainStatus: 'APPROVED', onlineStatus: 'ONLINE', currentRideId: null, 'location.updatedAt': { $gte: since } }).select('location').lean(),
+  const [demandCount, supplyCount, settings] = await Promise.all([
+    Ride.countDocuments({ status: 'REQUESTED', surgeCell: cell, createdAt: { $gte: since }, ...(excludeRideId ? { _id: { $ne: excludeRideId } } : {}) }),
+    User.countDocuments({ role: 'CAPTAIN', captainStatus: 'APPROVED', onlineStatus: 'ONLINE', currentRideId: null, 'location.cell': cell, 'location.updatedAt': { $gte: since } }),
     PlatformSettings.findOne({ key: 'default' }).select('surgeCap').lean(),
   ]);
-  const demand = rides.filter((ride) => geohash(ride.pickup) === cell).length + 1;
-  const supply = captains.filter((captain) => captain.location && geohash(captain.location) === cell).length;
-  return { cell, multiplier: calculateSurgeMultiplier(demand, supply, settings?.surgeCap ?? 1.5), demand, supply };
+  const result = { cell, multiplier: calculateSurgeMultiplier(demandCount + 1, supplyCount, settings?.surgeCap ?? 1.5), demand: demandCount + 1, supply: supplyCount };
+  if (!excludeRideId) await cacheSet(`surge:${cell}`, result, SURGE_TTL_S);
+  return result;
 }
 
 export const recordDemand = (point) => getSurgeForCell(point);

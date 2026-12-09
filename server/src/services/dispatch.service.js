@@ -10,7 +10,7 @@ import { geoSearch } from './cache.service.js';
 
 const offers = new Map();
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const alive = (captain) => latestLocation(captain)?.updatedAt && Date.now() - new Date(latestLocation(captain).updatedAt).getTime() < env.CAPTAIN_STALE_MS;
+const alive = (captain) => { const loc = latestLocation(captain); return loc?.updatedAt && Date.now() - new Date(loc.updatedAt).getTime() < env.CAPTAIN_STALE_MS; };
 
 async function finishWithoutCaptain(rideId) {
   const cashRide = await Ride.findOneAndUpdate({ _id: rideId, status: 'REQUESTED', paymentMethod: 'CASH' }, { $set: { status: 'NO_CAPTAIN' } }, { new: true });
@@ -48,11 +48,11 @@ export async function startDispatch(rideId) {
       let candidates;
       if (nearby) {
         const distanceById = new Map(nearby.map((item) => [item.member, item.distanceKm]));
-        const captains = await User.find({ ...captainFilter, _id: { $in: [...distanceById.keys()] } });
+        const captains = await User.find({ ...captainFilter, _id: { $in: [...distanceById.keys()] } }).select('location').lean();
         candidates = toCandidates(captains, (captain) => distanceById.get(String(captain._id)) ?? haversineKm(latestLocation(captain), ride.pickup));
       } else {
         // Fallback: full scan when the geo backend is unavailable.
-        const captains = await User.find(captainFilter);
+        const captains = await User.find(captainFilter).select('location').lean();
         candidates = toCandidates(captains, (captain) => haversineKm(latestLocation(captain), ride.pickup));
       }
 
